@@ -69,14 +69,22 @@ app.post('/api/analyze', async (req, res) => {
 
 app.get('/api/job/:id', (req, res) => {
   const job = jobs.get(req.params.id);
-  if (!job) return res.status(404).json({ error: 'Job not found' });
+  if (!job) {
+    return res.status(404).json({ error: 'Job not found' });
+  }
   res.json(job);
 });
 
 async function runJob(jobId, info) {
   let tmp = null;
   try {
-    const repoPath = info.kind === 'local' ? info.path : (tmp = await cloneRepo(info.url));
+    let repoPath;
+    if (info.kind === 'local') {
+      repoPath = info.path;
+    } else {
+      tmp = await cloneRepo(info.url);
+      repoPath = tmp;
+    }
 
     jobs.set(jobId, { status: 'running', message: `Analyzing ${info.name}…` });
     const city = await buildCity(repoPath, {
@@ -121,7 +129,9 @@ async function runJob(jobId, info) {
   } catch (e) {
     jobs.set(jobId, { status: 'error', error: friendlyError(e) });
   } finally {
-    if (tmp) rm(tmp, { recursive: true, force: true }).catch(() => {});
+    if (tmp) {
+      rm(tmp, { recursive: true, force: true }).catch(() => {});
+    }
   }
 }
 

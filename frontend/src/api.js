@@ -11,9 +11,13 @@ export async function analyzeRepo(repo, onProgress) {
   } catch {
     throw new Error(OFFLINE);
   }
-  if (!res.ok) throw new Error(await errMsg(res));
+  if (!res.ok) {
+    throw new Error(await errMsg(res));
+  }
   const { jobId, city } = await res.json();
-  if (city) return city;          // backend answered from cache synchronously
+  if (city) {
+    return city; // The backend returned the cached city, so polling is unnecessary.
+  }
   return pollJob(jobId, onProgress);
 }
 
@@ -26,11 +30,19 @@ async function pollJob(jobId, onProgress) {
     } catch {
       throw new Error(OFFLINE);
     }
-    if (!res.ok) throw new Error(await errMsg(res));
+    if (!res.ok) {
+      throw new Error(await errMsg(res));
+    }
     const job = await res.json();
-    if (job.status === 'done') return job.city;
-    if (job.status === 'error') throw new Error(job.error || 'Analysis failed');
-    if (onProgress) onProgress(job);
+    if (job.status === 'done') {
+      return job.city;
+    }
+    if (job.status === 'error') {
+      throw new Error(job.error || 'Analysis failed');
+    }
+    if (onProgress) {
+      onProgress(job);
+    }
   }
 }
 

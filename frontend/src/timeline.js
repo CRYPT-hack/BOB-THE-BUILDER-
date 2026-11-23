@@ -80,7 +80,13 @@ export class Timeline {
     return () => this.listeners.delete(fn);
   }
 
-  toggle() { this.playing ? this.pause() : this.play(); }
+  toggle() {
+    if (this.playing) {
+      this.pause();
+    } else {
+      this.play();
+    }
+  }
 
   play() {
     // Restart from the beginning if parked at the end.
